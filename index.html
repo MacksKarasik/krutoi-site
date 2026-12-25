@@ -941,4 +941,946 @@
       updateSimulator(pos);
     }
 
- 
+    // Кусочно-линейное преобразование позиции ползунка (0..96) в реальную массу (0.1..45 M☉)
+    // чтобы каждому спектральному классу досталось равное пространство на ползунке!
+    function sliderToMass(pos) {
+      if (pos <= 14) {
+        // Класс M: 0..14 -> 0.10 .. 0.45 M☉
+        return 0.10 + (pos / 14) * 0.35;
+      } else if (pos <= 28) {
+        // Класс K: 14..28 -> 0.45 .. 0.80 M☉
+        return 0.45 + ((pos - 14) / 14) * 0.35;
+      } else if (pos <= 42) {
+        // Класс G: 28..42 -> 0.80 .. 1.05 M☉
+        return 0.80 + ((pos - 28) / 14) * 0.25;
+      } else if (pos <= 56) {
+        // Класс F и A: 42..56 -> 1.05 .. 2.50 M☉
+        return 1.05 + ((pos - 42) / 14) * 1.45;
+      } else if (pos <= 74) {
+        // Класс B: 56..74 -> 2.50 .. 16.0 M☉
+        return 2.50 + ((pos - 56) / 18) * 13.50;
+      } else {
+        // Класс O: 74..96 -> 16.0 .. 45.0 M☉
+        return 16.0 + ((pos - 74) / 22) * 29.0;
+      }
+    }
+
+    function updateSimulator(pos) {
+      const isBH = pos >= 96.5;
+      sceneState.isBlackHole = isBH;
+
+      if (isBH) {
+        massValue.textContent = 'Чёрная дыра (~18 M☉)';
+        massValue.style.color = '#ff9944';
+        stageBadge.innerHTML = 'Объект: <strong>Чёрная дыра звёздной массы</strong>';
+
+        starClassTitle.textContent = 'Чёрная дыра (коллапс звезды > 45 M☉)';
+        starDesc.textContent = 'В самом конце шкалы масс гравитация полностью побеждает внутреннее давление. Звезда коллапсирует за горизонт событий, вокруг которого вращается раскалённый аккреционный диск из плазмы.';
+
+        metric1Label.textContent = 'Радиус горизонта событий';
+        lifeTime.textContent = '~53 км (R_s = 2GM/c²)';
+        metric2Label.textContent = 'Гравитация на горизонте';
+        surfaceTemp.textContent = 'Не удерживает даже свет';
+        metric3Label.textContent = 'Окружение';
+        finalRemnant.textContent = 'Аккреционный диск';
+        return;
+      }
+
+      const m = sliderToMass(pos);
+      const formattedMass = m < 10 ? m.toFixed(2) : m.toFixed(1);
+      massValue.textContent = formattedMass + ' M☉';
+      massValue.style.color = 'var(--accent-gold)';
+
+      metric1Label.textContent = 'Время жизни';
+      metric2Label.textContent = 'Температура поверхности';
+      metric3Label.textContent = 'Вращающийся объект';
+
+      if (pos <= 14) {
+        // 1. Красный карлик (M)
+        stageBadge.innerHTML = 'Объект: <strong>Красный карлик (класс M)</strong>';
+        starClassTitle.textContent = 'Красный карлик (спектральный класс M)';
+        starDesc.textContent = 'Самые распространённые и экономичные звёзды Вселенной. Вокруг красного карлика на близкой орбите вращается каменистая суперземля.';
+        lifeTime.textContent = '100 млрд – 10 трлн лет';
+        surfaceTemp.textContent = '2 400 – 3 700 K';
+        finalRemnant.textContent = 'Каменистая суперземля';
+
+        const t = pos / 14;
+        sceneState.starRadius = 32 + t * 8;
+        sceneState.starCoreColor = '#ffd6c2';
+        sceneState.starMidColor = '#ff4d26';
+        sceneState.starGlowColor = 'rgba(255, 77, 38, 0.65)';
+        sceneState.planetName = 'Суперземля';
+        sceneState.planetRadius = 10;
+        sceneState.planetColor1 = '#e07a5f';
+        sceneState.planetColor2 = '#6d2e1b';
+        sceneState.planetOrbitR = 130;
+        sceneState.planetSpeed = 0.025;
+        sceneState.hasRing = false;
+        sceneState.hasMoon = false;
+
+      } else if (pos <= 28) {
+        // 2. Оранжевый карлик (K)
+        stageBadge.innerHTML = 'Объект: <strong>Оранжевый карлик (класс K)</strong>';
+        starClassTitle.textContent = 'Оранжевый карлик (спектральный класс K)';
+        starDesc.textContent = 'Стабильные звёзды, живущие дольше Солнца. Астробиологи считают их системы лучшим местом для поиска внеземной жизни на планетах-океанах.';
+        lifeTime.textContent = '15 – 40 млрд лет';
+        surfaceTemp.textContent = '3 700 – 5 200 K';
+        finalRemnant.textContent = 'Планета-океан';
+
+        const t = (pos - 14) / 14;
+        sceneState.starRadius = 40 + t * 8;
+        sceneState.starCoreColor = '#fff0d6';
+        sceneState.starMidColor = '#ff9933';
+        sceneState.starGlowColor = 'rgba(255, 153, 51, 0.7)';
+        sceneState.planetName = 'Планета-океан';
+        sceneState.planetRadius = 10.5;
+        sceneState.planetColor1 = '#48cae4';
+        sceneState.planetColor2 = '#023e8a';
+        sceneState.planetOrbitR = 150;
+        sceneState.planetSpeed = 0.021;
+        sceneState.hasRing = false;
+        sceneState.hasMoon = false;
+
+      } else if (pos <= 42) {
+        // 3. Жёлтый карлик (G)
+        stageBadge.innerHTML = 'Объект: <strong>Жёлтый карлик (класс G)</strong>';
+        starClassTitle.textContent = 'Жёлтый карлик (спектральный класс G)';
+        starDesc.textContent = 'Сбалансированная звезда типа нашего Солнца. Вокруг неё в зоне обитаемости по 3D-орбите вращается голубая планета с естественным спутником (Луной).';
+        lifeTime.textContent = '8 – 12 млрд лет';
+        surfaceTemp.textContent = '5 200 – 6 000 K';
+        finalRemnant.textContent = 'Планета земного типа + Луна';
+
+        const t = (pos - 28) / 14;
+        sceneState.starRadius = 48 + t * 8;
+        sceneState.starCoreColor = '#ffffff';
+        sceneState.starMidColor = '#ffdb4d';
+        sceneState.starGlowColor = 'rgba(255, 190, 0, 0.72)';
+        sceneState.planetName = 'Планета + Луна';
+        sceneState.planetRadius = 11;
+        sceneState.planetColor1 = '#70c5ff';
+        sceneState.planetColor2 = '#1756a9';
+        sceneState.planetOrbitR = 168;
+        sceneState.planetSpeed = 0.018;
+        sceneState.hasRing = false;
+        sceneState.hasMoon = true;
+
+      } else if (pos <= 56) {
+        // 4. Жёлто-белые и белые звёзды (F – A)
+        stageBadge.innerHTML = 'Объект: <strong>Белая звезда (классы F – A)</strong>';
+        starClassTitle.textContent = 'Белая звезда главной последовательности (классы F – A)';
+        starDesc.textContent = 'Горячие яркие звёзды вроде Сириуса и Веги. Вокруг них часто формируются крупные газовые гиганты с развитой системой ледяных колец.';
+        lifeTime.textContent = '500 млн – 3 млрд лет';
+        surfaceTemp.textContent = '6 000 – 10 000 K';
+        finalRemnant.textContent = 'Газовый гигант с кольцами';
+
+        const t = (pos - 42) / 14;
+        sceneState.starRadius = 56 + t * 10;
+        sceneState.starCoreColor = '#ffffff';
+        sceneState.starMidColor = '#eef5ff';
+        sceneState.starGlowColor = 'rgba(200, 225, 255, 0.78)';
+        sceneState.planetName = 'Газовый гигант';
+        sceneState.planetRadius = 14;
+        sceneState.planetColor1 = '#f4d58d';
+        sceneState.planetColor2 = '#9e6b2b';
+        sceneState.planetOrbitR = 188;
+        sceneState.planetSpeed = 0.015;
+        sceneState.hasRing = true;
+        sceneState.hasMoon = false;
+
+      } else if (pos <= 74) {
+        // 5. Бело-голубой гигант (B)
+        stageBadge.innerHTML = 'Объект: <strong>Бело-голубой гигант (класс B)</strong>';
+        starClassTitle.textContent = 'Бело-голубая звезда высокой массы (спектральный класс B)';
+        starDesc.textContent = 'Массивная горячая звезда, синтезирующая гелий через CNO-цикл. На её орбите вращается ледяной гигант с плотной метановой атмосферой.';
+        lifeTime.textContent = '15 – 100 млн лет';
+        surfaceTemp.textContent = '10 000 – 30 000 K';
+        finalRemnant.textContent = 'Ледяной гигант';
+
+        const t = (pos - 56) / 18;
+        sceneState.starRadius = 66 + t * 10;
+        sceneState.starCoreColor = '#ffffff';
+        sceneState.starMidColor = '#99ccff';
+        sceneState.starGlowColor = 'rgba(102, 178, 255, 0.82)';
+        sceneState.planetName = 'Ледяной гигант';
+        sceneState.planetRadius = 14.5;
+        sceneState.planetColor1 = '#a8dadc';
+        sceneState.planetColor2 = '#3a6ea5';
+        sceneState.planetOrbitR = 206;
+        sceneState.planetSpeed = 0.013;
+        sceneState.hasRing = false;
+        sceneState.hasMoon = false;
+
+      } else {
+        // 6. Голубой гипергигант (O)
+        stageBadge.innerHTML = 'Объект: <strong>Голубой гипергигант (класс O)</strong>';
+        starClassTitle.textContent = 'Голубой гипергигант (спектральный класс O)';
+        starDesc.textContent = 'Самые массивные и яркие звёзды Вселенной. Они живут всего несколько миллионов лет, раскаляя близкий «горячий юпитер» до тысяч градусов, а затем взрываются сверхновой.';
+        lifeTime.textContent = '3 – 10 млн лет';
+        surfaceTemp.textContent = '30 000 – 50 000 K';
+        finalRemnant.textContent = 'Раскалённый горячий юпитер';
+
+        const t = (pos - 74) / 22;
+        sceneState.starRadius = 76 + t * 12;
+        sceneState.starCoreColor = '#ffffff';
+        sceneState.starMidColor = '#4da6ff';
+        sceneState.starGlowColor = 'rgba(26, 130, 255, 0.9)';
+        sceneState.planetName = 'Горячий юпитер';
+        sceneState.planetRadius = 15.5;
+        sceneState.planetColor1 = '#ff9f68';
+        sceneState.planetColor2 = '#8c2d19';
+        sceneState.planetOrbitR = 224;
+        sceneState.planetSpeed = 0.011;
+        sceneState.hasRing = false;
+        sceneState.hasMoon = false;
+      }
+    }
+
+    slider.addEventListener('input', (e) => {
+      updateSimulator(parseFloat(e.target.value));
+    });
+
+    // ==========================================
+    // ЕДИНЫЙ 3D-ДВИЖОК НА HTML5 CANVAS
+    // ==========================================
+    const spaceCanvas = document.getElementById('spaceCanvas');
+    const ctx = spaceCanvas.getContext('2d');
+    let cw = 640, ch = 430;
+
+    let rotX = 0.34;
+    let rotY = -0.22;
+    let isDragging = false;
+    let prevMouseX = 0, prevMouseY = 0;
+
+    spaceCanvas.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevMouseX;
+      const dy = e.clientY - prevMouseY;
+      rotY += dx * 0.008;
+      rotX += dy * 0.008;
+      rotX = Math.max(-1.2, Math.min(1.2, rotX));
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    spaceCanvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        prevMouseX = e.touches[0].clientX;
+        prevMouseY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!isDragging || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - prevMouseX;
+      const dy = e.touches[0].clientY - prevMouseY;
+      rotY += dx * 0.008;
+      rotX += dy * 0.008;
+      rotX = Math.max(-1.2, Math.min(1.2, rotX));
+      prevMouseX = e.touches[0].clientX;
+      prevMouseY = e.touches[0].clientY;
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+      isDragging = false;
+    });
+
+    function resizeCanvas() {
+      const rect = spaceCanvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      cw = rect.width;
+      ch = rect.height;
+      spaceCanvas.width = cw * dpr;
+      spaceCanvas.height = ch * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Частицы аккреционного диска для чёрной дыры
+    const diskParticles = [];
+    for (let i = 0; i < 440; i++) {
+      const r = 74 + Math.pow(Math.random(), 1.3) * 125;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.036 * Math.pow(75 / r, 1.2);
+      const yOffset = (Math.random() - 0.5) * 4.5;
+      const heat = 1 - (r - 74) / 125;
+      diskParticles.push({
+        r,
+        angle,
+        speed,
+        yOffset,
+        heat,
+        size: 1.5 + Math.random() * 2.2
+      });
+    }
+
+    // Фоновые 3D-звёзды
+    const bgStars = [];
+    for (let i = 0; i < 95; i++) {
+      bgStars.push({
+        x: (Math.random() - 0.5) * 920,
+        y: (Math.random() - 0.5) * 620,
+        z: (Math.random() - 0.5) * 620,
+        size: 0.7 + Math.random() * 1.4,
+        alpha: 0.35 + Math.random() * 0.65
+      });
+    }
+
+    function project3D(x, y, z) {
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+
+      const cosX = Math.cos(rotX);
+      const sinX = Math.sin(rotX);
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+
+      const fov = 540;
+      const scale = fov / (fov + z2 + 270);
+      return {
+        sx: cw / 2 + x1 * scale,
+        sy: ch / 2 + y2 * scale,
+        z: z2,
+        scale: scale
+      };
+    }
+
+    let planetAngle = 0.6;
+    let moonAngle = 0;
+
+    function draw3DPlanet(proj, centerProj, px3d, py3d, pz3d) {
+      const pr = Math.max(4, sceneState.planetRadius * proj.scale);
+
+      const dx = centerProj.sx - proj.sx;
+      const dy = centerProj.sy - proj.sy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const lightX = proj.sx + (dx / dist) * pr * 0.42;
+      const lightY = proj.sy + (dy / dist) * pr * 0.42;
+
+      // Если есть Луна, вычисляем её 3D-координаты вокруг планеты
+      let moonProj = null;
+      if (sceneState.hasMoon) {
+        moonAngle += 0.065;
+        const moonOrbit = 24;
+        const mx = px3d + Math.cos(moonAngle) * moonOrbit;
+        const mz = pz3d + Math.sin(moonAngle) * moonOrbit;
+        const my = py3d + Math.sin(moonAngle) * 4;
+        moonProj = project3D(mx, my, mz);
+      }
+
+      // Луна позади планеты
+      if (moonProj && moonProj.z > proj.z) {
+        drawMoon(moonProj);
+      }
+
+      // Кольца планеты
+      if (sceneState.hasRing) {
+        ctx.save();
+        ctx.translate(proj.sx, proj.sy);
+        ctx.rotate(-0.35 + rotX * 0.3);
+        ctx.strokeStyle = 'rgba(244, 213, 141, 0.58)';
+        ctx.lineWidth = Math.max(1.5, 3.2 * proj.scale);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pr * 2.15, pr * 0.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Сфера планеты
+      const planetGrad = ctx.createRadialGradient(
+        lightX, lightY, pr * 0.1,
+        proj.sx, proj.sy, pr * 1.15
+      );
+      planetGrad.addColorStop(0, sceneState.planetColor1);
+      planetGrad.addColorStop(0.65, sceneState.planetColor2);
+      planetGrad.addColorStop(1, '#04070f');
+
+      ctx.fillStyle = planetGrad;
+      ctx.beginPath();
+      ctx.arc(proj.sx, proj.sy, pr, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(proj.sx, proj.sy, pr, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Луна перед планетой
+      if (moonProj && moonProj.z <= proj.z) {
+        drawMoon(moonProj);
+      }
+
+      // Подпись планеты
+      ctx.fillStyle = 'rgba(215, 232, 255, 0.85)';
+      ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(sceneState.planetName, proj.sx + pr + 8, proj.sy + 4);
+    }
+
+    function drawMoon(mProj) {
+      const mr = Math.max(2, 3.4 * mProj.scale);
+      ctx.fillStyle = '#dce4f2';
+      ctx.beginPath();
+      ctx.arc(mProj.sx, mProj.sy, mr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function draw3DStar(centerProj) {
+      const sr = sceneState.starRadius * centerProj.scale;
+
+      const glow = ctx.createRadialGradient(
+        centerProj.sx, centerProj.sy, sr * 0.4,
+        centerProj.sx, centerProj.sy, sr * 2.35
+      );
+      glow.addColorStop(0, sceneState.starMidColor);
+      glow.addColorStop(0.45, sceneState.starGlowColor);
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(centerProj.sx, centerProj.sy, sr * 2.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      const sphereGrad = ctx.createRadialGradient(
+        centerProj.sx - sr * 0.28, centerProj.sy - sr * 0.28, sr * 0.08,
+        centerProj.sx, centerProj.sy, sr
+      );
+      sphereGrad.addColorStop(0, sceneState.starCoreColor);
+      sphereGrad.addColorStop(0.75, sceneState.starMidColor);
+      sphereGrad.addColorStop(1, sceneState.starGlowColor);
+
+      ctx.fillStyle = sphereGrad;
+      ctx.beginPath();
+      ctx.arc(centerProj.sx, centerProj.sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function draw3DBlackHole(centerProj) {
+      const cx = centerProj.sx;
+      const cy = centerProj.sy;
+      const rCore = 52 * centerProj.scale;
+
+      const backParticles = [];
+      const frontParticles = [];
+
+      diskParticles.forEach(pt => {
+        pt.angle += pt.speed;
+        const px = Math.cos(pt.angle) * pt.r;
+        const pz = Math.sin(pt.angle) * pt.r;
+        const py = pt.yOffset;
+        const proj = project3D(px, py, pz);
+
+        const item = {
+          sx: proj.sx,
+          sy: proj.sy,
+          z: proj.z,
+          scale: proj.scale,
+          heat: pt.heat,
+          size: pt.size
+        };
+
+        if (proj.z > 0) backParticles.push(item);
+        else frontParticles.push(item);
+      });
+
+      backParticles.sort((a, b) => b.z - a.z);
+      frontParticles.sort((a, b) => b.z - a.z);
+
+      function drawParticle(p) {
+        const r = 255;
+        const g = Math.round(115 + p.heat * 135);
+        const b = Math.round(25 + p.heat * 195);
+        const alpha = 0.55 + p.heat * 0.45;
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, p.size * p.scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      backParticles.forEach(drawParticle);
+
+      const lensGrad = ctx.createRadialGradient(cx, cy, rCore * 0.92, cx, cy, rCore * 1.7);
+      lensGrad.addColorStop(0, 'rgba(255, 220, 150, 0.95)');
+      lensGrad.addColorStop(0.28, 'rgba(255, 145, 45, 0.65)');
+      lensGrad.addColorStop(0.65, 'rgba(200, 65, 20, 0.2)');
+      lensGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+      ctx.fillStyle = lensGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rCore * 1.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#000000';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rCore, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 230, 175, 0.92)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rCore, 0, Math.PI * 2);
+      ctx.stroke();
+
+      frontParticles.forEach(drawParticle);
+    }
+
+    function animateScene() {
+      requestAnimationFrame(animateScene);
+      ctx.clearRect(0, 0, cw, ch);
+
+      bgStars.forEach(s => {
+        const p = project3D(s.x, s.y, s.z);
+        if (p.scale > 0) {
+          ctx.fillStyle = `rgba(220, 235, 255, ${s.alpha})`;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, s.size * p.scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      const centerProj = project3D(0, 0, 0);
+
+      if (sceneState.isBlackHole) {
+        draw3DBlackHole(centerProj);
+      } else {
+        const orbitR = sceneState.planetOrbitR;
+        const orbitTilt = 0.14;
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(130, 185, 255, 0.25)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath();
+        for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.12) {
+          const ox = Math.cos(a) * orbitR;
+          const oz = Math.sin(a) * orbitR;
+          const oy = Math.sin(a) * orbitR * orbitTilt;
+          const p = project3D(ox, oy, oz);
+          if (a === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        planetAngle += sceneState.planetSpeed;
+        const px = Math.cos(planetAngle) * orbitR;
+        const pz = Math.sin(planetAngle) * orbitR;
+        const py = Math.sin(planetAngle) * orbitR * orbitTilt;
+        const planetProj = project3D(px, py, pz);
+
+        if (planetProj.z > 0) {
+          draw3DPlanet(planetProj, centerProj, px, py, pz);
+          draw3DStar(centerProj);
+        } else {
+          draw3DStar(centerProj);
+          draw3DPlanet(planetProj, centerProj, px, py, pz);
+        }
+      }
+    }
+
+    function checkAnswer(btn, isCorrect, feedbackId) {
+      const parent = btn.parentElement;
+      const buttons = parent.querySelectorAll('.quiz-btn');
+      buttons.forEach(b => {
+        b.classList.remove('correct', 'wrong');
+      });
+
+      if (isCorrect) {
+        btn.classList.add('correct');
+      } else {
+        btn.classList.add('wrong');
+      }
+
+      const fb = document.getElementById(feedbackId);
+      fb.style.display = 'block';
+    }
+
+    resizeCanvas();
+    updateSimulator(35);
+    animateScene();
+  </script>
+
+  <script>
+    // ===== Анимация: превращение звезды в чёрную дыру =====
+    (function () {
+      const canvas = document.getElementById('bhCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const phaseBadge = document.getElementById('bhPhase');
+      const startBtn = document.getElementById('bhStart');
+      const resetBtn = document.getElementById('bhReset');
+      const speedInput = document.getElementById('bhSpeed');
+      const phaseItems = Array.from(document.querySelectorAll('#bhPhaseList .bh-phase'));
+
+      const PHASE_NAMES = [
+        'Голубой сверхгигант',
+        'Красный сверхгигант',
+        'Гравитационный коллапс ядра',
+        'Вспышка сверхновой',
+        'Чёрная дыра: материя падает внутрь'
+      ];
+      const PHASE_DUR = [4.0, 4.5, 2.2, 3.2, Infinity];
+
+      let W = 0, H = 0, cx = 0, cy = 0, M = 1;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let bgStars = [], disk = [], infall = [], debris = [], rings = [], pulses = [];
+      let phase = 0, tPhase = 0, simClock = 0, running = false;
+      let flash = 0, spawnAcc = 0, boulderAcc = 0, lastTs = 0;
+
+      function rnd(a, b) { return a + Math.random() * (b - a); }
+      function lerp(a, b, k) { return a + (b - a) * k; }
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(rect.width * dpr));
+        canvas.height = Math.max(1, Math.round(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        W = rect.width; H = rect.height;
+        cx = W / 2; cy = H / 2;
+        M = Math.min(W, H) / 2;
+        seedDisk();
+      }
+
+      function seedDisk() {
+        disk = [];
+        for (let i = 0; i < 320; i++) {
+          const rr = 1.3 + 4.3 * Math.pow(Math.random(), 0.65);
+          disk.push({
+            a: rnd(0, Math.PI * 2),
+            rr: rr,
+            w: 2.6 / Math.pow(rr, 1.5),
+            size: rnd(0.7, 2.1)
+          });
+        }
+      }
+
+      function seedBg() {
+        bgStars = [];
+        for (let i = 0; i < 150; i++) {
+          bgStars.push({ x: Math.random() * W, y: Math.random() * H, r: rnd(0.4, 1.5), tw: rnd(0, 6.28), sp: rnd(0.5, 2.2) });
+        }
+      }
+
+      function rHole() { return M * 0.075; }
+
+      function start() {
+        phase = 0; tPhase = 0; simClock = 0; running = true;
+        flash = 0; debris = []; rings = []; infall = []; pulses = []; spawnAcc = 0; boulderAcc = 0;
+        seedDisk(); seedBg();
+        updateBadge();
+      }
+
+      function reset() {
+        phase = 0; tPhase = 0; simClock = 0; running = false;
+        flash = 0; debris = []; rings = []; infall = []; pulses = [];
+        seedDisk(); seedBg();
+        updateBadge();
+      }
+
+      function updateBadge() {
+        if (phaseBadge) phaseBadge.textContent = PHASE_NAMES[phase];
+        phaseItems.forEach((el, i) => el.classList.toggle('active', i === phase));
+      }
+
+      function enterSupernova() {
+        flash = 1;
+        rings = [
+          { r: M * 0.06, v: M * 1.15, a0: 0.75, color: '255,225,170', lw: 3.2 },
+          { r: M * 0.03, v: M * 0.75, a0: 0.55, color: '160,200,255', lw: 2.2 }
+        ];
+        debris = [];
+        for (let i = 0; i < 150; i++) {
+          const a = rnd(0, Math.PI * 2), v = rnd(90, 330) * M / 215;
+          debris.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(1.6, 2.7), size: rnd(1, 2.6) });
+        }
+      }
+
+      function update(dt) {
+        simClock += dt;
+        tPhase += dt;
+        if (tPhase > PHASE_DUR[phase] && phase < 4) {
+          phase++; tPhase = 0;
+          if (phase === 3) enterSupernova();
+          if (phase === 4) pulses.push({ rr: 1.25, alpha: 0.9 });
+          updateBadge();
+        }
+        if (phase === 3) {
+          flash = Math.max(0, 1 - tPhase / 1.1);
+          rings.forEach(rg => { rg.r += rg.v * dt; rg.v *= Math.exp(-0.45 * dt); });
+        }
+        if (phase >= 3) {
+          for (let i = debris.length - 1; i >= 0; i--) {
+            const p = debris[i];
+            p.x += p.vx * dt; p.y += p.vy * dt;
+            const damp = Math.exp(-0.6 * dt);
+            p.vx *= damp; p.vy *= damp;
+            p.life -= dt;
+            if (p.life <= 0) debris.splice(i, 1);
+          }
+        }
+        if (phase === 4) {
+          // вращение аккреционного диска
+          for (const p of disk) p.a += p.w * dt;
+          // рождение падающих частиц
+          spawnAcc += dt * 6;
+          while (spawnAcc > 1) {
+            spawnAcc -= 1;
+            infall.push({ rr: rnd(5.6, 7.2), a: rnd(0, Math.PI * 2), pa: 0, prr: 0, size: rnd(1, 2.4) });
+          }
+          boulderAcc += dt;
+          if (boulderAcc > 3.4) {
+            boulderAcc = 0;
+            infall.push({ rr: 7.6, a: rnd(0, Math.PI * 2), pa: 0, prr: 0, size: 3.4, big: true });
+          }
+          // движение по спирали: чем ближе, тем быстрее
+          for (let i = infall.length - 1; i >= 0; i--) {
+            const p = infall[i];
+            p.pa = p.a; p.prr = p.rr;
+            p.a += 4.4 * dt * Math.pow(p.rr, -1.5) * 2.2;
+            p.rr -= dt * (0.22 + 1.35 / p.rr);
+            if (p.rr <= 1.04) {
+              pulses.push({ rr: 1.18, alpha: 0.55, wide: p.big ? 2 : 1 });
+              infall.splice(i, 1);
+            }
+          }
+          for (let i = pulses.length - 1; i >= 0; i--) {
+            const pu = pulses[i];
+            pu.rr += dt * 1.6;
+            pu.alpha -= dt * 0.55;
+            if (pu.alpha <= 0) pulses.splice(i, 1);
+          }
+        }
+      }
+
+      // ---------- отрисовка ----------
+      function drawBg() {
+        ctx.clearRect(0, 0, W, H);
+        for (const st of bgStars) {
+          const tw = 0.55 + 0.45 * Math.sin(simClock * st.sp + st.tw);
+          ctx.globalAlpha = 0.25 + 0.5 * tw;
+          ctx.fillStyle = '#cfe0ff';
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawStar() {
+        const rH = rHole();
+        let R, kBlue, kCollapse;
+        if (phase === 0) {
+          R = M * 0.30 * (1 + 0.025 * Math.sin(simClock * 1.7));
+          kBlue = 1; kCollapse = 0;
+        } else if (phase === 1) {
+          const k = clamp(tPhase / PHASE_DUR[1], 0, 1);
+          R = lerp(M * 0.30, M * 0.44, k) * (1 + 0.02 * Math.sin(simClock * 2.3));
+          kBlue = 1 - k; kCollapse = 0;
+        } else {
+          const k = Math.pow(clamp(tPhase / PHASE_DUR[2], 0, 1), 2.1);
+          R = lerp(M * 0.44, M * 0.085, k);
+          kBlue = 0; kCollapse = k;
+        }
+        // интерполяция цвета: голубой -> красный
+        const mid = [lerp(140, 255, 1 - kBlue), lerp(203, 138, 1 - kBlue), lerp(255, 92, 1 - kBlue)];
+        const glow = [lerp(77, 255, 1 - kBlue), lerp(166, 94, 1 - kBlue), lerp(255, 58, 1 - kBlue)];
+        const white = lerp(180, 255, kCollapse);
+
+        // внешнее свечение
+        let g = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 3.2);
+        g.addColorStop(0, 'rgba(' + glow.map(Math.round).join(',') + ',0.30)');
+        g.addColorStop(1, 'rgba(' + glow.map(Math.round).join(',') + ',0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // фотосфера
+        g = ctx.createRadialGradient(cx - R * 0.15, cy - R * 0.15, R * 0.05, cx, cy, R * 1.22);
+        g.addColorStop(0, 'rgba(255,255,255,0.98)');
+        g.addColorStop(0.35, 'rgba(' + mid.map(Math.round).join(',') + ',0.96)');
+        g.addColorStop(1, 'rgba(' + glow.map(Math.round).join(',') + ',0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 1.22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // ядро: при коллапсе белеет и разгорается
+        const coreR = R * (0.42 + 0.5 * kCollapse);
+        g = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(1, 'rgba(' + white + ',' + Math.round(white) + ',' + Math.round(white) + ',0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // крупные конвективные пятна (солнечная грануляция)
+        if (phase !== 2) {
+          ctx.globalAlpha = 0.12;
+          ctx.fillStyle = kBlue > 0.5 ? '#1a3f8f' : '#7a1600';
+          for (let i = 0; i < 7; i++) {
+            const a = i * 0.9 + simClock * 0.12;
+            const rr = R * 0.55 + R * 0.3 * Math.sin(i * 2.7 + simClock * 0.4);
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a * 1.3) * rr * 0.7, R * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      function drawSupernova() {
+        // остаток ядра
+        const rem = M * 0.05 * clamp(1 - tPhase / 3.2, 0, 1);
+        if (rem > 1) {
+          const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rem * 3);
+          g.addColorStop(0, 'rgba(255,255,255,0.95)');
+          g.addColorStop(1, 'rgba(180,210,255,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(cx, cy, rem * 3, 0, Math.PI * 2); ctx.fill();
+        }
+        // ударные волны
+        for (const rg of rings) {
+          ctx.strokeStyle = 'rgba(' + rg.color + ',' + Math.max(0, rg.a0 * (1 - rg.r / (M * 1.35))) + ')';
+          ctx.lineWidth = rg.lw;
+          ctx.beginPath(); ctx.arc(cx, cy, rg.r, 0, Math.PI * 2); ctx.stroke();
+        }
+        // разлетающиеся обломки
+        for (const p of debris) {
+          const al = clamp(p.life / 2.2, 0, 1);
+          ctx.globalAlpha = al;
+          ctx.fillStyle = '#ffd9a0';
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        if (flash > 0) {
+          const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * 0.85);
+          g.addColorStop(0, 'rgba(255,255,255,' + (flash * 0.95) + ')');
+          g.addColorStop(0.4, 'rgba(255,220,170,' + (flash * 0.55) + ')');
+          g.addColorStop(1, 'rgba(255,200,120,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      function drawBH(dt) {
+        const rH = rHole();
+        // аккреционный диск
+        for (const p of disk) {
+          const hot = clamp((5.6 - p.rr) / 4.3, 0, 1);
+          const dop = 0.4 + 0.6 * (0.5 + 0.5 * Math.cos(p.a));
+          const cr = Math.round(lerp(255, 255, hot));
+          const cg = Math.round(lerp(120, 235, hot));
+          const cb = Math.round(lerp(55, 200, hot));
+          ctx.strokeStyle = 'rgba(' + cr + ',' + cg + ',' + cb + ',' + (0.25 + 0.55 * dop) + ')';
+          ctx.lineWidth = p.size * hot * 0.8 + 0.6;
+          const ang = p.a, len = 0.7 / p.rr;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang - len) * rH * p.rr, cy + Math.sin(ang - len) * rH * p.rr);
+          ctx.lineTo(cx + Math.cos(ang) * rH * p.rr, cy + Math.sin(ang) * rH * p.rr);
+          ctx.stroke();
+        }
+        // линзирование света: верхняя и нижняя дуги (вид с ребра)
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = 'rgba(255,200,130,0.35)';
+        ctx.beginPath(); ctx.ellipse(cx, cy, rH * 1.85, rH * 0.66, 0, Math.PI, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,200,130,0.22)';
+        ctx.beginPath(); ctx.ellipse(cx, cy, rH * 1.85, rH * 0.66, 0, 0, Math.PI); ctx.stroke();
+        // падающая материя
+        for (const p of infall) {
+          const hot = clamp((7 - p.rr) / 6, 0, 1);
+          const x1 = cx + Math.cos(p.pa) * rH * p.prr, y1 = cy + Math.sin(p.pa) * rH * p.prr;
+          const x2 = cx + Math.cos(p.a) * rH * p.rr, y2 = cy + Math.sin(p.a) * rH * p.rr;
+          const g = ctx.createLinearGradient(x1, y1, x2, y2);
+          const a = clamp(0.35 + hot * 0.65, 0, 1);
+          g.addColorStop(0, 'rgba(255,170,90,' + (a * 0.25) + ')');
+          g.addColorStop(1, 'rgba(255,250,235,' + a + ')');
+          ctx.strokeStyle = g;
+          ctx.lineWidth = p.size * (0.8 + hot * 0.9);
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+        // фотонное кольцо
+        ctx.save();
+        ctx.shadowColor = 'rgba(255,190,110,0.9)';
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = 'rgba(255,214,150,0.95)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(cx, cy, rH * 1.3, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        // вспышки поглощения
+        for (const pu of pulses) {
+          ctx.strokeStyle = 'rgba(255,230,180,' + clamp(pu.alpha, 0, 1) * 0.8 + ')';
+          ctx.lineWidth = (pu.wide || 1) * 2;
+          ctx.beginPath(); ctx.arc(cx, cy, rH * pu.rr, 0, Math.PI * 2); ctx.stroke();
+        }
+        // горизонт событий
+        const g2 = ctx.createRadialGradient(cx, cy, rH * 0.2, cx, cy, rH);
+        g2.addColorStop(0, '#000000');
+        g2.addColorStop(0.85, '#000000');
+        g2.addColorStop(1, '#1a0f04');
+        ctx.fillStyle = g2;
+        ctx.beginPath(); ctx.arc(cx, cy, rH, 0, Math.PI * 2); ctx.fill();
+        // тонкая кромка горизонта
+        ctx.strokeStyle = 'rgba(255,200,140,0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx, cy, rH + 0.5, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      function render(dt) {
+        drawBg();
+        if (phase <= 2) drawStar();
+        else if (phase === 3) drawSupernova();
+        else drawBH(dt);
+      }
+
+      function frame(ts) {
+        requestAnimationFrame(frame);
+        const dt = clamp((ts - lastTs) / 1000 || 0, 0, 0.05);
+        lastTs = ts;
+        const spd = parseFloat(speedInput.value) || 1;
+        if (!running) { render(0); return; }
+        update(dt * spd);
+        render(dt * spd);
+      }
+
+      if (startBtn) startBtn.addEventListener('click', start);
+      if (resetBtn) resetBtn.addEventListener('click', reset);
+
+      resize();
+      seedBg();
+      updateBadge();
+      if (!reduced) {
+        requestAnimationFrame(ts => { lastTs = ts; frame(ts); });
+      } else {
+        render(0);
+        // при уменьшенном движении анимация запускается только по кнопке
+        const idleLoop = ts => { if (!running) render(0); requestAnimationFrame(idleLoop); };
+        requestAnimationFrame(idleLoop);
+      }
+
+      // тестовый доступ к состоянию
+      window.__bhTest = {
+        get phase() { return phase; },
+        tick: d => { update(d); render(d); }
+      };
+    })();
+  </script>
+</body>
+</html>
