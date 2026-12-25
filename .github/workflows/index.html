@@ -688,7 +688,7 @@
     <!-- 2. АНИМАЦИЯ: ПРЕВРАЩЕНИЕ В ЧЁРНУЮ ДЫРУ -->
     <section id="collapse">
       <h2>Анимация: превращение звезды в чёрную дыру</h2>
-      <p class="section-desc">Нажмите «Запустить коллапс» и проследите судьбу массивной звезды: голубой сверхгигант выгорает и разрастается в красный сверхгигант, его ядро сжимается под собственной гравитацией, происходит вспышка сверхновой — и рождается чёрная дыра. В неё по спирали затягиваются частицы звёздной материи: чем ближе к горизонту событий, тем быстрее они кружатся.</p>
+      <p class="section-desc">Анимация запускается сама при открытии страницы. Кнопка «Запустить коллапс» перезапускает её с самого начала: голубой сверхгигант выгорает и разрастается в красный сверхгигант, его ядро сжимается под собственной гравитацией, происходит вспышка сверхновой — и рождается чёрная дыра. В неё по спирали затягиваются частицы звёздной материи: чем ближе к горизонту событий, тем быстрее они кружатся.</p>
       <div class="simulator-box">
         <div class="bh-stage-wrap">
           <span class="stage-badge">Фаза: <strong id="bhPhase">Голубой сверхгигант</strong></span>
@@ -1535,7 +1535,6 @@
       const PHASE_DUR = [4.0, 4.5, 2.2, 3.2, Infinity];
 
       let W = 0, H = 0, cx = 0, cy = 0, M = 1;
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       let bgStars = [], disk = [], infall = [], debris = [], rings = [], pulses = [];
       let phase = 0, tPhase = 0, simClock = 0, running = false;
@@ -1866,14 +1865,10 @@
       resize();
       seedBg();
       updateBadge();
-      if (!reduced) {
-        requestAnimationFrame(ts => { lastTs = ts; frame(ts); });
-      } else {
-        render(0);
-        // при уменьшенном движении анимация запускается только по кнопке
-        const idleLoop = ts => { if (!running) render(0); requestAnimationFrame(idleLoop); };
-        requestAnimationFrame(idleLoop);
-      }
+      // Анимация запускается сразу при открытии сайта
+      start();
+      requestAnimationFrame(ts => { lastTs = ts; frame(ts); });
+      document.addEventListener('visibilitychange', () => { lastTs = performance.now(); });
 
       // тестовый доступ к состоянию
       window.__bhTest = {
