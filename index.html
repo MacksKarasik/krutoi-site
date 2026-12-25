@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Жизненный цикл звёзд — Проект по физике</title>
+  <style>
+    :root {
+      --bg-dark: #060913;
+      --bg-card: #101626;
+      --bg-card-hover: #172036;
+      --border: #243152;
+      --text-main: #e8eefc;
+      --text-muted: #93a3c4;
+      --accent: #4da6ff;
+      --accent-gold: #ffbe4d;
+      --accent-red: #ff5e5e;
+      --accent-purple: #b366ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.6;
+      background-image:
+        radial-gradient(1px 1px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(1.5px 1.5px at 90px 140px, #cfe2ff, rgba(0,0,0,0)),
+        radial-gradient(1px 1px at 210px 80px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 310px 220px, #ffe6b3, rgba(0,0,0,0)),
+        radial-gradient(1px 1px at 450px 50px, #ffffff, rgba(0,0,0,0));
+      background-size: 500px 300px;
+    }
+
+    header {
+      text-align: center;
+      padding: 4rem 1.5rem 3rem;
+      background: linear-gradient(180deg, rgba(16, 26, 54, 0.85) 0%, rgba(6, 9, 19, 0) 100%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(77, 166, 255, 0.15);
+      border: 1px solid rgba(77, 166, 255, 0.4);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 0.8rem;
+      background: linear-gradient(90deg, #ffffff, #99ccff, #ffd280);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      max-width: 680px;
+      margin: 0 auto 1.8rem;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+
+    nav {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+
+    nav a {
+      color: var(--text-main);
+      text-decoration: none;
+      padding: 0.5rem 1.1rem;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      transition: all 0.2s ease;
+    }
+
+    nav a:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
+    }
+
+    main {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+    }
+
+    section {
+      margin-bottom: 4rem;
+    }
+
+    h2 {
+      font-size: 1.75rem;
+      margin-bottom: 0.6rem;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .section-desc {
+      color: var(--text-muted);
+      margin-bottom: 1.8rem;
+      max-width: 780px;
+    }
+
+    /* Интерактивный 3D-симулятор */
+    .simulator-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 1.8rem;
+    }
+
+    .sim-top-area {
+      display: grid;
+      grid-template-columns: 1fr 325px;
+      gap: 1.8rem;
+      align-items: stretch;
+    }
+
+    @media (max-width: 820px) {
+      .sim-top-area {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .star-stage {
+      min-height: 430px;
+      background: radial-gradient(circle at center, #111b36 0%, #050811 82%);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(11, 17, 32, 0.85);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .stage-badge strong {
+      color: #fff;
+    }
+
+    .drag-hint {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      background: rgba(11, 17, 32, 0.82);
+      border: 1px solid var(--border);
+      padding: 0.32rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      color: var(--accent-gold);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    #spaceCanvas {
+      width: 100%;
+      height: 100%;
+      min-height: 430px;
+      display: block;
+      cursor: grab;
+      z-index: 4;
+    }
+
+    #spaceCanvas:active {
+      cursor: grabbing;
+    }
+
+    .controls-panel {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .control-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      font-weight: 600;
+    }
+
+    .mass-display {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent-gold);
+      line-height: 1.2;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 8px;
+      border-radius: 4px;
+      background: #1d2844;
+      margin: 0.25rem 0;
+    }
+
+    .range-hints {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .presets {
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+
+    .preset-btn {
+      background: #151f36;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 0.46rem 0.75rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.83rem;
+      text-align: left;
+      transition: 0.2s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .preset-btn span {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-gold);
+      background: #1b2845;
+      color: #fff;
+    }
+
+    .preset-btn:hover span {
+      color: var(--accent-gold);
+    }
+
+    .preset-btn.bh-preset {
+      border-color: rgba(255, 165, 60, 0.55);
+      background: rgba(255, 145, 40, 0.08);
+    }
+
+    .sim-bottom-info {
+      border-top: 1px solid var(--border);
+      padding-top: 1.6rem;
+    }
+
+    .sim-bottom-info h3 {
+      font-size: 1.45rem;
+      margin-bottom: 0.55rem;
+      color: #fff;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-top: 1.2rem;
+    }
+
+    .metric-card {
+      background: #0c1220;
+      border: 1px solid var(--border);
+      padding: 0.95rem 1.1rem;
+      border-radius: 10px;
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .metric-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 0.25rem;
+      color: #fff;
+    }
+
+    /* Карточки этапов */
+    .stages-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: #3a528a;
+    }
+
+    .card-num {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+
+    .card h3 {
+      font-size: 1.2rem;
+      margin-bottom: 0.6rem;
+      color: #fff;
+    }
+
+    .card p {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+    }
+
+    /* Физические формулы */
+    .physics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .formula-box {
+      background: #0b101d;
+      border-left: 3px solid var(--accent-gold);
+      padding: 1rem 1.2rem;
+      border-radius: 0 8px 8px 0;
+      margin: 0.8rem 0;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 1.1rem;
+      color: var(--accent-gold);
+      font-weight: bold;
+    }
+
+    /* Спектральная таблица */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg-card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      padding: 0.95rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: #141d33;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+
+    /* Анимация: превращение в чёрную дыру */
+    .bh-stage-wrap {
+      position: relative;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      background: radial-gradient(circle at center, #0b1224 0%, #03050c 82%);
+    }
+
+    #bhCanvas {
+      display: block;
+      width: 100%;
+      height: 460px;
+    }
+
+    @media (max-width: 640px) {
+      #bhCanvas { height: 340px; }
+    }
+
+    .bh-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      align-items: center;
+    }
+
+    .bh-btn {
+      background: #151f36;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: 0.2s;
+    }
+
+    .bh-btn:hover {
+      border-color: var(--accent-gold);
+      background: #1b2845;
+    }
+
+    .bh-btn.primary {
+      background: rgba(255, 145, 40, 0.12);
+      border-color: rgba(255, 165, 60, 0.55);
+      color: #ffd9a0;
+      font-weight: 600;
+    }
+
+    .bh-speed {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+
+    .bh-speed input { width: 130px; }
+
+    .bh-phases {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.7rem;
+      padding: 0;
+      margin: 0;
+    }
+
+    .bh-phase {
+      background: #0c1220;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.7rem 0.85rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      opacity: 0.5;
+      transition: 0.25s;
+    }
+
+    .bh-phase-num {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      margin-bottom: 0.2rem;
+      text-transform: uppercase;
+    }
+
+    .bh-phase.active {
+      opacity: 1;
+      border-color: var(--accent-gold);
+      background: rgba(255, 190, 77, 0.08);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(255, 190, 77, 0.12);
+    }
+
+    /* Мини-викторина */
+    .quiz-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .quiz-q {
+      font-weight: 600;
+      margin-bottom: 0.9rem;
+      font-size: 1.05rem;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .quiz-btn {
+      background: #17213b;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: 0.2s;
+    }
+
+    .quiz-btn:hover {
+      background: #202e52;
+    }
+
+    .quiz-btn.correct {
+      background: rgba(46, 204, 113, 0.2);
+      border-color: #2ecc71;
+      color: #a3f7c4;
+    }
+
+    .quiz-btn.wrong {
+      background: rgba(231, 76, 60, 0.2);
+      border-color: #e74c3c;
+      color: #ffb3ab;
+    }
+
+    .quiz-feedback {
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge">Проект по физике и астрономии</div>
+    <h1>Жизненный цикл звёзд</h1>
+    <p>От холодных газопылевых туманностей до белых карликов, нейтронных звёзд и чёрных дыр: как масса определяет судьбу светила.</p>
+    <nav>
+      <a href="#simulator">3D-симулятор</a>
+      <a href="#collapse">Коллапс и чёрная дыра</a>
+      <a href="#stages">Этапы жизни</a>
+      <a href="#physics">Физика внутри звёзд</a>
+      <a href="#spectra">Спектральные классы</a>
+      <a href="#quiz">Проверка знаний</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. ИНТЕРАКТИВНЫЙ 3D-СИМУЛЯТОР -->
+    <section id="simulator">
+      <h2>1. Интерактивный 3D-симулятор звёзд и чёрной дыры</h2>
+      <p class="section-desc">
+        Ползунок построен по <strong>нелинейной шкале масс</strong> — каждому из 7 спектральных классов отведено равное место. Передвигайте ползунок от красного карлика до голубого гипергиганта и чёрной дыры в самом конце шкалы.
+      </p>
+
+      <div class="simulator-box">
+        <!-- Верхняя часть: 3D-сцена по центру + панель управления справа -->
+        <div class="sim-top-area">
+          <div class="star-stage">
+            <div class="stage-badge" id="stageBadge">Объект: <strong>Жёлтый карлик (класс G)</strong></div>
+            <div class="drag-hint">Тяните мышкой, чтобы вращать 3D-сцену</div>
+            <canvas id="spaceCanvas"></canvas>
+          </div>
+
+          <aside class="controls-panel">
+            <div class="control-group">
+              <span class="control-label">Масса / Спектральный класс</span>
+              <div class="mass-display" id="massValue">1.00 M☉</div>
+              <!-- Шкала от 0 до 100 с равномерными зонами под все классы -->
+              <input type="range" id="massSlider" min="0" max="100" step="0.5" value="35">
+              <div class="range-hints">
+                <span>0.1 M☉ (M)</span>
+                <span>1.5 M☉ (F)</span>
+                <span>40 M☉ (O)</span>
+                <span>ЧД</span>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Быстрый выбор (7 типов)</span>
+              <div class="presets">
+                <button class="preset-btn" onclick="setSliderPos(6)">Красный карлик (M) <span>0.25 M☉</span></button>
+                <button class="preset-btn" onclick="setSliderPos(20)">Оранжевый карлик (K) <span>0.65 M☉</span></button>
+                <button class="preset-btn" onclick="setSliderPos(35)">Жёлтый карлик — Солнце (G) <span>1.00 M☉</span></button>
+                <button class="preset-btn" onclick="setSliderPos(50)">Белая звезда — Сириус (A) <span>2.00 M☉</span></button>
+                <button class="preset-btn" onclick="setSliderPos(66)">Бело-голубой гигант (B) <span>8.00 M☉</span></button>
+                <button class="preset-btn" onclick="setSliderPos(84)">Голубой гипергигант (O) <span>32.0 M☉</span></button>
+                <button class="preset-btn bh-preset" onclick="setSliderPos(100)">Чёрная дыра (конец шкалы) <span>Коллапс</span></button>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Нижняя часть: информация об объекте -->
+        <div class="sim-bottom-info">
+          <h3 id="starClassTitle">Жёлтый карлик (спектральный класс G)</h3>
+          <p id="starDesc" style="color: var(--text-muted); font-size: 0.98rem;">
+            Сбалансированная звезда типа нашего Солнца. Вокруг неё в зоне обитаемости по 3D-орбите вращается голубая планета с атмосферой и океанами.
+          </p>
+
+          <div class="metrics">
+            <div class="metric-card">
+              <div class="metric-label" id="metric1Label">Время жизни</div>
+              <div class="metric-val" id="lifeTime">~10 млрд лет</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label" id="metric2Label">Температура поверхности</div>
+              <div class="metric-val" id="surfaceTemp">5 800 K</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label" id="metric3Label">Орбитальный объект</div>
+              <div class="metric-val" id="finalRemnant">Землеподобная планета</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- 2. АНИМАЦИЯ: ПРЕВРАЩЕНИЕ В ЧЁРНУЮ ДЫРУ -->
+    <section id="collapse">
+      <h2>Анимация: превращение звезды в чёрную дыру</h2>
+      <p class="section-desc">Нажмите «Запустить коллапс» и проследите судьбу массивной звезды: голубой сверхгигант выгорает и разрастается в красный сверхгигант, его ядро сжимается под собственной гравитацией, происходит вспышка сверхновой — и рождается чёрная дыра. В неё по спирали затягиваются частицы звёздной материи: чем ближе к горизонту событий, тем быстрее они кружатся.</p>
+      <div class="simulator-box">
+        <div class="bh-stage-wrap">
+          <span class="stage-badge">Фаза: <strong id="bhPhase">Голубой сверхгигант</strong></span>
+          <canvas id="bhCanvas"></canvas>
+        </div>
+        <div class="bh-controls">
+          <button class="bh-btn primary" id="bhStart">Запустить коллапс</button>
+          <button class="bh-btn" id="bhReset">Сбросить</button>
+          <div class="bh-speed"><span>Скорость</span><input type="range" id="bhSpeed" min="0.5" max="2.5" step="0.25" value="1" aria-label="Скорость анимации"></div>
+        </div>
+        <ol class="bh-phases" id="bhPhaseList">
+          <li class="bh-phase"><span class="bh-phase-num">Фаза 1</span>Голубой сверхгигант (~25 M☉): горит водород</li>
+          <li class="bh-phase"><span class="bh-phase-num">Фаза 2</span>Красный сверхгигант: топливо выгорает, оболочка растёт</li>
+          <li class="bh-phase"><span class="bh-phase-num">Фаза 3</span>Гравитационный коллапс железного ядра</li>
+          <li class="bh-phase"><span class="bh-phase-num">Фаза 4</span>Вспышка сверхновой: ударная волна разлетается</li>
+          <li class="bh-phase"><span class="bh-phase-num">Фаза 5</span>Чёрная дыра: аккреционный диск, материя падает внутрь</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 2. ЭТАПЫ ЭВОЛЮЦИИ -->
+    <section id="stages">
+      <h2>2. Основные стадии жизни звезды</h2>
+      <p class="section-desc">
+        Жизнь звезды — это непрерывная борьба двух сил: гравитации, стремящейся сжать звезду, и давления горячего газа и излучения, распирающего её изнутри.
+      </p>
+
+      <div class="stages-grid">
+        <div class="card">
+          <div class="card-num">Стадия 01</div>
+          <h3>Молекулярное облако и протозвезда</h3>
+          <p>Холодные облака водорода и пыли сжимаются под действием собственной гравитации. При сжатии потенциальная энергия переходит в тепловую — ядро разогревается до миллионов градусов.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-num">Стадия 02</div>
+          <h3>Главная последовательность</h3>
+          <p>Когда температура в ядре достигает ~10–15 млн К, запускается термоядерный синтез гелия из водорода. Наступает гидростатическое равновесие — звезда стабильно светит миллионы или миллиарды лет.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-num">Стадия 03</div>
+          <h3>Красный гигант или сверхгигант</h3>
+          <p>Водород в ядре выгорает. Ядро сжимается и нагревается, а внешние оболочки сильно расширяются и остывают, приобретая красный оттенок. Начинается горение гелия и более тяжёлых элементов.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-num">Стадия 04 (Малые и средние массы)</div>
+          <h3>Планетарная туманность и белый карлик</h3>
+          <p>Звёзды массой до ~8 M☉ сбрасывают внешнюю газовую оболочку. В центре остаётся сверхплотное горячее ядро размером с Землю — <strong>белый карлик</strong>, который медленно остывает.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-num">Стадия 04 (Большие массы)</div>
+          <h3>Вспышка сверхновой</h3>
+          <p>У массивных звёзд (&gt; 8 M☉) в ядре образуется железо, синтез которого не выделяет энергию. Ядро мгновенно коллапсирует, а оболочка взрывается с колоссальной яркостью, рассеивая тяжёлые элементы по Вселенной.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-num">Стадия 05 (Финал гигантов)</div>
+          <h3>Нейтронная звезда или чёрная дыра</h3>
+          <p>Если остаток ядра имеет массу 1.4–3 M☉, образуется <strong>нейтронная звезда</strong> (пульсар) диаметром ~20 км. Если масса остатка превышает предел Оппенгеймера — Волкова (&gt; 3 M☉), гравитация побеждает всё — рождается <strong>чёрная дыра</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ФИЗИЧЕСКИЕ ЗАКОНЫ -->
+    <section id="physics">
+      <h2>3. Физика звёзд: главные формулы</h2>
+      <p class="section-desc">
+        Чтобы описать процессы внутри звёзд, астрофизики используют фундаментальные законы термодинамики, оптики и ядерной физики.
+      </p>
+
+      <div class="physics-grid">
+        <div class="card">
+          <h3>Дефект массы и энергия синтеза</h3>
+          <p>При слиянии 4 протонов в ядро гелия-4 теряется около 0.7% массы. Эта масса превращается в чистую энергию излучения по формуле Эйнштейна:</p>
+          <div class="formula-box">E = Δm · c²</div>
+          <p>Именно эта энергия заставляет звёзды светить и удерживает их от гравитационного сжатия.</p>
+        </div>
+
+        <div class="card">
+          <h3>Закон смещения Вина</h3>
+          <p>Цвет звезды напрямую связан с температурой её фотосферы. Чем горячее звезда, тем короче длина волны максимума её излучения (сдвиг в синюю область):</p>
+          <div class="formula-box">λ_max = b / T</div>
+          <p>Где <em>b</em> ≈ 2.898 · 10⁻³ м·К — постоянная Вина, а <em>T</em> — температура в Кельвинах.</p>
+        </div>
+
+        <div class="card">
+          <h3>Светимость звезды (Закон Стефана — Больцмана)</h3>
+          <p>Полная мощность излучения звезды (светимость <em>L</em>) зависит от её радиуса <em>R</em> и четвёртой степени температуры поверхности:</p>
+          <div class="formula-box">L = 4π · R² · σ · T⁴</div>
+          <p>Поэтому красные гиганты при низкой температуре имеют огромную светимость за счёт гигантского радиуса.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. СПЕКТРАЛЬНЫЕ КЛАССЫ -->
+    <section id="spectra">
+      <h2>4. Спектральная классификация звёзд</h2>
+      <p class="section-desc">
+        В астрономии принята Гарвардская классификация (O, B, A, F, G, K, M). Запомнить порядок от самых горячих к самым холодным помогает английская мнемоника: <em>«Oh, Be A Fine Girl/Guy, Kiss Me»</em>.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Класс</th>
+              <th>Видимый цвет</th>
+              <th>Температура (K)</th>
+              <th>Типичная масса</th>
+              <th>Известный пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>O</strong></td>
+              <td><span class="dot" style="background:#66a3ff;"></span>Голубой</td>
+              <td>30 000 – 50 000 K</td>
+              <td>16 – 90 M☉</td>
+              <td>Альнитак (пояс Ориона)</td>
+            </tr>
+            <tr>
+              <td><strong>B</strong></td>
+              <td><span class="dot" style="background:#99c2ff;"></span>Бело-голубой</td>
+              <td>10 000 – 30 000 K</td>
+              <td>2.1 – 16 M☉</td>
+              <td>Ригель, Спика</td>
+            </tr>
+            <tr>
+              <td><strong>A</strong></td>
+              <td><span class="dot" style="background:#ffffff;"></span>Белый</td>
+              <td>7 500 – 10 000 K</td>
+              <td>1.4 – 2.1 M☉</td>
+              <td>Сириус, Вега</td>
+            </tr>
+            <tr>
+              <td><strong>F</strong></td>
+              <td><span class="dot" style="background:#fff5cc;"></span>Жёлто-белый</td>
+              <td>6 000 – 7 500 K</td>
+              <td>1.04 – 1.4 M☉</td>
+              <td>Процион, Полярная звезда</td>
+            </tr>
+            <tr>
+              <td><strong>G</strong></td>
+              <td><span class="dot" style="background:#ffdf66;"></span>Жёлтый</td>
+              <td>5 200 – 6 000 K</td>
+              <td>0.8 – 1.04 M☉</td>
+              <td>Солнце, Альфа Центавра А</td>
+            </tr>
+            <tr>
+              <td><strong>K</strong></td>
+              <td><span class="dot" style="background:#ffa64d;"></span>Оранжевый</td>
+              <td>3 700 – 5 200 K</td>
+              <td>0.45 – 0.8 M☉</td>
+              <td>Арктур, Альдебаран</td>
+            </tr>
+            <tr>
+              <td><strong>M</strong></td>
+              <td><span class="dot" style="background:#ff5c33;"></span>Красный</td>
+              <td>2 400 – 3 700 K</td>
+              <td>0.08 – 0.45 M☉</td>
+              <td>Проксима Центавра, Бетельгейзе</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. МИНИ-ТЕСТ -->
+    <section id="quiz">
+      <h2>5. Проверь себя: мини-викторина</h2>
+      <p class="section-desc">Ответьте на 3 вопроса по материалу сайта, чтобы закрепить тему перед защитой проекта.</p>
+
+      <div class="quiz-item">
+        <div class="quiz-q">1. Какие звёзды расходуют своё термоядерное топливо быстрее всего?</div>
+        <div class="quiz-options">
+          <button class="quiz-btn" onclick="checkAnswer(this, false, 'q1')">Красные карлики (0.2 M☉)</button>
+          <button class="quiz-btn" onclick="checkAnswer(this, false, 'q1')">Жёлтые карлики (1 M☉)</button>
+          <button class="quiz-btn" onclick="checkAnswer(this, true, 'q1')">Голубые сверхгиганты (25 M☉)</button>
+        </div>
+        <div class="quiz-feedback" id="q1">
+          Верно! Из-за колоссального давления и температуры в недрах массивные звёзды сжигают водород за несколько миллионов лет, тогда как красные карлики живут триллионы лет.
+        </div>
+      </div>
+
+      <div class="quiz-item">
+        <div class="quiz-q">2. Во что превратится наше Солнце в конце своей эволюции?</div>
+        <div class="quiz-options">
+          <button class="quiz-btn" onclick="checkAnswer(this, false, 'q2')">В чёрную дыру</button>
+          <button class="quiz-btn" onclick="checkAnswer(this, true, 'q2')">В белый карлик</button>
+          <button class="quiz-btn" onclick="checkAnswer(this, false, 'q2')">В нейтронную звезду</button>
+        </div>
+        <div class="quiz-feedback" id="q2">
+          Правильно! Массы Солнца недостаточно для взрыва сверхновой (предел Чандрасекара для белого карлика составляет ~1.44 M☉).
+        </div>
+      </div>
+
+      <div class="quiz-item">
+        <div class="quiz-q">3. Какой элемент является «пеплом», на котором останавливается термоядерный синтез в недрах массивных звёзд?</div>
+        <div class="quiz-options">
+          <button class="quiz-btn" onclick="checkAnswer(this, true, 'q3')">Железо (Fe)</button>
+          <button class="quiz-btn" onclick="checkAnswer(this, false, 'q3')">Углерод (C)</button>
+          <button class="quiz-btn" onclick="checkAnswer(this, false, 'q3')">Уран (U)</button>
+        </div>
+        <div class="quiz-feedback" id="q3">
+          Точно! Синтез элементов тяжелее железа требует поглощения энергии, а не её выделения, поэтому ядро теряет опору и коллапсирует.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Учебный веб-проект по физике • Тема: «Эволюция и жизненный цикл звёзд» • Сделано на HTML5, CSS3 и JavaScript
+  </footer>
+
+  <script>
+    const slider = document.getElementById('massSlider');
+    const massValue = document.getElementById('massValue');
+    const stageBadge = document.getElementById('stageBadge');
+    const starClassTitle = document.getElementById('starClassTitle');
+    const starDesc = document.getElementById('starDesc');
+    const lifeTime = document.getElementById('lifeTime');
+    const surfaceTemp = document.getElementById('surfaceTemp');
+    const finalRemnant = document.getElementById('finalRemnant');
+    const metric1Label = document.getElementById('metric1Label');
+    const metric2Label = document.getElementById('metric2Label');
+    const metric3Label = document.getElementById('metric3Label');
+
+    // Конфигурация 3D-сцены
+    let sceneState = {
+      isBlackHole: false,
+      starRadius: 50,
+      starCoreColor: '#ffffff',
+      starMidColor: '#ffdf4d',
+      starGlowColor: 'rgba(255, 190, 0, 0.7)',
+      planetName: 'Планета (земной тип)',
+      planetRadius: 11,
+      planetColor1: '#70c5ff',
+      planetColor2: '#1a5fb4',
+      planetOrbitR: 165,
+      planetSpeed: 0.018,
+      hasRing: false,
+      hasMoon: false
+    };
+
+    function setSliderPos(pos) {
+      slider.value = pos;
+      updateSimulator(pos);
+    }
+
+ 
